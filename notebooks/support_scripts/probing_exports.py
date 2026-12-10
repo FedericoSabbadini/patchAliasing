@@ -623,11 +623,10 @@ def _latex_lock_summary(table: pd.DataFrame) -> str:
             lines.append(f"        {STAGE_SHORT[stage]} & " + " & ".join(cells) + r" \\")
     lines.extend([
         r"        \bottomrule", r"    \end{tabular}",
-        r"    \caption{Located rate in per cent, averaged over the retrained geometries, for a tone on a "
-        r"candidate site (Lock) and beside it (Control); Diff is Lock minus Control in points, negative when a "
-        r"site is located less often. Untr. is Diff on the untrained network, on all pairs; Net is Diff minus "
-        r"Untr. Off boundary keeps pairs at least $4$\,Hz from the task boundaries. E1--E4, D1--D4: encoder and "
-        r"decoder blocks; In: projection input; Head: output head.}",
+        r"    \caption{Located rate in per cent, averaged over the retrained geometries, with the tone on a "
+        r"candidate site (Lock) and beside it (Control); Diff is Lock minus Control in points. Untr. is Diff on "
+        r"the untrained network, on all pairs; Net is Diff minus Untr. Off boundary: pairs at least $4$\,Hz from "
+        r"the task boundaries. E1--E4, D1--D4: encoder and decoder blocks; In: projection input; Head: output head.}",
         r"    \label{tab:probingLockSummary}", r"\end{sidewaystable}", ""])
     return "\n".join(lines)
 

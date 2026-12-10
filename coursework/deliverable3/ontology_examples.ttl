@@ -1,0 +1,79 @@
+# Worked examples for Appendix A of the Deliverable 3 report (ontology version 2.2).
+# Load together with ontology.ttl. Measured values come from Dataset-SolarTechLab.csv
+# (5 July 2017, 13:00 CET); load, state of charge and battery limits are asserted.
+
+@prefix pv:  <http://www.semanticweb.org/solar/ontologies/2026/6/solar-aliasing#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+#################################################################
+#    Example 1: one control cycle on the photovoltaic series
+#################################################################
+
+pv:plant a pv:PVSystem ;
+    pv:hasAsset pv:array, pv:battery, pv:grid, pv:load ;
+    pv:managedBy pv:agent ;
+    pv:hasObservation pv:obs_20170705_1300 .
+pv:array a pv:PhotovoltaicArray ; pv:hasSignal pv:ctx_20170705_1300 .
+pv:battery a pv:BatteryStorage ;
+    pv:capacityWh 1000.0 ; pv:reserveSoC 0.2 ; pv:targetSoC 0.8 ; pv:maximumSoC 0.95 ;
+    pv:maximumChargePowerW 100.0 ; pv:maximumDischargePowerW 100.0 .
+pv:grid a pv:ExternalGrid .
+pv:load a pv:InternalLoad .
+pv:agent a pv:ControlAgent ; pv:makesDecision pv:dec_pv_load, pv:dec_pv_battery .
+
+pv:obs_20170705_1300 a pv:SystemObservation ;
+    pv:observationTimestamp "2017-07-05T13:00:00+01:00"^^xsd:dateTime ;
+    pv:pvPowerW 188.88 ; pv:powerRampRateWPerS -0.071 ;
+    pv:tiltedIrradianceWm2 946.0 ; pv:horizontalIrradianceWm2 902.0 ;
+    pv:airTemperatureC 28.99 ; pv:windSpeedMs 1.27 ; pv:windDirectionDeg 307.9 ;
+    pv:batterySoC 0.60 ; pv:loadDemandW 150.0 ;
+    pv:pvPowerValid true ; pv:tiltedIrradianceValid true ;
+    pv:batterySoCValid true ; pv:loadDemandValid true ;
+    pv:hasGenerationContext pv:ClearSky .
+
+pv:ctx_20170705_1300 a pv:TimeSeriesSignal ;
+    pv:samplingFrequencyHz 0.0166667 ; pv:periodSamples 2048.0 ;
+    pv:timeSpanSeconds 122880.0 ;
+    pv:hasRepresentation pv:rep_solar_p16s16 .
+pv:rep_solar_p16s16 a pv:PatchedRepresentation ;
+    pv:patchSize 16 ; pv:stride 16 ; pv:overlapRatio 0.0 .
+pv:fc_20170705_1300 a pv:Forecast ;
+    pv:forecastFrom pv:rep_solar_p16s16 ; pv:horizonSteps 64 .
+
+pv:ass_solar_p16s16 a pv:ObservabilityAssessment ;
+    pv:assessesRepresentation pv:rep_solar_p16s16 ;
+    pv:strideLockingRatio 0.0078 ; pv:patchLockingRatio 0.0078 ;
+    pv:lockingTolerance 0.0625 ;
+    pv:analysisStatus "no posterior evidence on this series" ;
+    pv:hasObservabilityState pv:PartiallyObservable .
+
+pv:dec_pv_load a pv:PowerRoutingDecision ;
+    pv:selectsMode pv:ConservativeMode ;
+    pv:basedOn pv:obs_20170705_1300, pv:ass_solar_p16s16, pv:fc_20170705_1300 ;
+    pv:hasRoute pv:PVToInternalLoad ;
+    pv:hasSourceAsset pv:array ; pv:hasDestinationAsset pv:load ;
+    pv:powerSetpointW 150.0 ; pv:pvCommand "Connect" .
+pv:dec_pv_battery a pv:PowerRoutingDecision ;
+    pv:selectsMode pv:ConservativeMode ;
+    pv:basedOn pv:obs_20170705_1300, pv:ass_solar_p16s16, pv:fc_20170705_1300 ;
+    pv:hasRoute pv:PVToBattery ;
+    pv:hasSourceAsset pv:array ; pv:hasDestinationAsset pv:battery ;
+    pv:powerSetpointW 38.88 ; pv:batteryCommand "Charge" ; pv:pvCommand "Connect" .
+
+#################################################################
+#    Example 2: a phase-locked synthetic probe
+#################################################################
+
+pv:sine_32Hz a pv:TimeSeriesSignal ;
+    pv:signalFrequencyHz 32.0 ; pv:samplingFrequencyHz 512.0 ;
+    pv:periodSamples 16.0 ; pv:phaseOffsetSamples 0.0 ;
+    pv:hasRepresentation pv:rep_sine_p16s16 .
+pv:rep_sine_p16s16 a pv:PatchedRepresentation ;
+    pv:patchSize 16 ; pv:stride 16 ; pv:overlapRatio 0.0 .
+pv:ass_sine_32Hz a pv:ObservabilityAssessment ;
+    pv:assessesRepresentation pv:rep_sine_p16s16 ;
+    pv:strideLockingRatio 1.0 ; pv:patchLockingRatio 1.0 ;
+    pv:lockingTolerance 0.0625 ;
+    pv:assessmentMethod "Bayesian Models A and B" ;
+    pv:analysisStatus "not reportable" ;
+    pv:hasObservabilityState pv:PartiallyObservable .

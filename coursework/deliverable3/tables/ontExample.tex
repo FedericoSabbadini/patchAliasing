@@ -1,0 +1,29 @@
+\begin{table}[!tbp]
+\centering
+\small
+\captionsetup{font+=ontgreen}
+\color{ontnew}
+\begin{tabular}{@{}M{0.24\linewidth}M{0.40\linewidth}M{0.28\linewidth}@{}}
+\toprule
+\textbf{Rule} & \textbf{Evaluation} & \textbf{Result} \\
+\midrule
+Validity $V_t$ & the four control-critical flags are true & valid cycle, no \valueof{SensorMalfunction} \\
+\rowsep%
+Generation context $Z_G$ & $G_t=946\geq g_2=800\ \mathrm{W\,m^{-2}}$ & \valueof{ClearSky} \\
+\rowsep%
+Inverter trip & $|P_t|=188.88\ \mathrm{W}>p_0$ & not asserted \\
+\rowsep%
+Ramp event & $r_t=(188.88-193.12)/60=-0.071\ \mathrm{W\,s^{-1}}$ & not asserted unless $r_{\max}<0.071$ \\
+\midrule
+Locking candidate $Z$ & $\mathrm{cps}=\mathrm{cpp}=16/2048\approx0.008$ & $L_S$, $L_P$ and $Z$ false \\
+\rowsep%
+Evidence $Y$, $R$ & no posterior evidence on this series & $R$ false, \valueof{PartiallyObservable} \\
+\midrule
+Mode $M_t$ & \valueof{PartiallyObservable} & \valueof{ConservativeMode} \\
+\rowsep%
+Routing & $P_{\mathrm{sur}}=188.88-150=38.88\ \mathrm{W}$, $s=0.60$ below target & PV$\to$Load $150$\,W, PV$\to$Battery $38.88$\,W \\
+\bottomrule
+\end{tabular}
+\caption{The control cycle of 13:00 on 5 July 2017 at $P=S=16$ evaluated through the rules of this appendix, one row per rule. Power, irradiance and the previous minute come from the photovoltaic record; load demand and state of charge are asserted.}%
+\label{tab:ontExample}
+\end{table}

@@ -1,0 +1,18 @@
+# Competency queries for ontology.ttl + ontology_examples.ttl (SPARQL 1.1).
+
+# Q1. Phase-locking candidates Z: an integer number of cycles per stride or per patch.
+PREFIX pv: <http://www.semanticweb.org/solar/ontologies/2026/6/solar-aliasing#>
+SELECT ?assessment ?cps ?cpp ?state WHERE {
+  ?assessment pv:strideLockingRatio ?cps ; pv:patchLockingRatio ?cpp ;
+              pv:lockingTolerance ?eps ; pv:hasObservabilityState ?state .
+  FILTER ( (ROUND(?cps) >= 1 && ABS(?cps - ROUND(?cps)) <= ?eps) ||
+           (ROUND(?cpp) >= 1 && ABS(?cpp - ROUND(?cpp)) <= ?eps) )
+}
+
+# Q2. Decisions that rest on an assessment not certified as Observable.
+PREFIX pv: <http://www.semanticweb.org/solar/ontologies/2026/6/solar-aliasing#>
+SELECT ?decision ?route ?mode ?state WHERE {
+  ?decision pv:hasRoute ?route ; pv:selectsMode ?mode ; pv:basedOn ?a .
+  ?a pv:hasObservabilityState ?state .
+  FILTER (?state != pv:Observable)
+}

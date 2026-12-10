@@ -51,7 +51,7 @@ The semantic relations in \autoref{tab:objects} connect the physical boundary to
 
 \input{tables/ontObjects.tex}
 
-\pv{hasRepresentation} is intentionally non-functional because one signal can be evaluated under several $(P,S)$ configurations. Each assessment identifies exactly which representation it evaluates, and each decision is based on exactly one current observation and its completed assessment; its own \pv{selectsMode} value therefore scopes the mode without accumulating incompatible modes on the persistent agent. The range of \pv{basedOn} is the union of observation and inferred-assessment entities, rather than the intersection that multiple range declarations in RDF Schema (RDFS) would imply.
+\pv{hasRepresentation} is intentionally non-functional because one signal can be evaluated under several $(P,S)$ configurations. Each assessment identifies exactly which representation it evaluates, and each decision is based on exactly one current observation and its completed assessment; its own \pv{selectsMode} value therefore scopes the mode without accumulating incompatible modes on the persistent agent. The range of \pv{basedOn} is the union of observation{\color{ontnew}, forecast} and inferred-assessment entities, rather than the intersection that multiple range declarations in RDF Schema (RDFS) would imply.
 
 OWL's open-world semantics do not by themselves validate that endpoint types match a named route. The operational validator therefore admits only the seven ordered pairs in \autoref{eq:routes}, rejects identical endpoints, and checks consistency among \pv{hasRoute}, source, and destination. A hold decision has no route or endpoints and has a zero or absent setpoint.
 
@@ -236,3 +236,80 @@ Here daylight abbreviates \{\valueof{ClearSky}, \valueof{PartialCloud}, \valueof
 \input{tables/ontRouting.tex}
 
 For a negative ramp, Battery$\to$Grid is admissible only after the internal load has been fully served, the export reference is present, fresh, finite, and positive, measured export is below that reference, the battery remains above reserve, and discharge capacity remains after load support; if any condition fails, the ordinary load-first route applies. At night, Grid$\to$Battery begins only after Grid$\to$Load has been satisfied and stops when reserve is restored. These rules preserve \autoref{eq:power-balance} without turning the routing policy into a separate optimisation problem.
+
+\section{\texorpdfstring{\color{ontnew}Worked Examples}{Worked Examples}}
+
+{\color{ontnew}
+Two instances show how the ontology is populated and queried, and where its authority ends.\footnote{The instances and the queries are available in \href{https://github.com/FedericoSabbadini/patchAliasing/blob/main/coursework/deliverable3/ontology_examples.ttl}{\texttt{ontology\_examples.ttl}} and \href{https://github.com/FedericoSabbadini/patchAliasing/blob/main/coursework/deliverable3/ontology_queries.rq}{\texttt{ontology\_queries.rq}}, and the HermiT reasoner finds them consistent with the schema.} The first is a control cycle on the photovoltaic series, in which no locking candidate exists; the second is a synthetic probe placed exactly on one.
+
+\subsection{A control cycle on the photovoltaic series}
+
+The cycle is the one at 13:00 on 5 July 2017 for the $P=S=16$ geometry, whose forecast is examined in \autoref{fig:solar186both}. PV power, irradiance and weather are the values recorded in that minute. Load demand, state of charge and the battery limits are not in the record and are asserted, as the scope of the ontology requires, so they illustrate the policy rather than describe the plant. \autoref{fig:ontMessage} gives the message the control agent records for the cycle, and \autoref{tab:ontExample} follows it through the rules of this appendix.
+
+\begin{figure}[!tbp]
+\centering
+\captionsetup{font+=ontgreen}
+\color{ontnew}
+\begin{minipage}{0.92\textwidth}
+\scriptsize
+\begin{verbatim}
+pv:obs_20170705_1300 a pv:SystemObservation ;
+    pv:observationTimestamp "2017-07-05T13:00:00+01:00"^^xsd:dateTime ;
+    pv:pvPowerW 188.88 ; pv:powerRampRateWPerS -0.071 ; pv:tiltedIrradianceWm2 946.0 ;
+    pv:batterySoC 0.60 ; pv:loadDemandW 150.0 ;
+    pv:pvPowerValid true ; pv:tiltedIrradianceValid true ;
+    pv:batterySoCValid true ; pv:loadDemandValid true ;
+    pv:hasGenerationContext pv:ClearSky .
+
+pv:ass_solar_p16s16 a pv:ObservabilityAssessment ;
+    pv:assessesRepresentation pv:rep_solar_p16s16 ;
+    pv:strideLockingRatio 0.0078 ; pv:patchLockingRatio 0.0078 ; pv:lockingTolerance 0.0625 ;
+    pv:analysisStatus "no posterior evidence on this series" ;
+    pv:hasObservabilityState pv:PartiallyObservable .
+
+pv:dec_pv_load a pv:PowerRoutingDecision ; pv:selectsMode pv:ConservativeMode ;
+    pv:basedOn pv:obs_20170705_1300, pv:ass_solar_p16s16, pv:fc_20170705_1300 ;
+    pv:hasRoute pv:PVToInternalLoad ; pv:hasSourceAsset pv:array ;
+    pv:hasDestinationAsset pv:load ; pv:powerSetpointW 150.0 ; pv:pvCommand "Connect" .
+
+pv:dec_pv_battery a pv:PowerRoutingDecision ; pv:selectsMode pv:ConservativeMode ;
+    pv:basedOn pv:obs_20170705_1300, pv:ass_solar_p16s16, pv:fc_20170705_1300 ;
+    pv:hasRoute pv:PVToBattery ; pv:hasSourceAsset pv:array ;
+    pv:hasDestinationAsset pv:battery ; pv:powerSetpointW 38.88 ;
+    pv:batteryCommand "Charge" ; pv:pvCommand "Connect" .
+\end{verbatim}
+\end{minipage}
+\caption{The message recorded by the control agent for the cycle of 13:00 on 5 July 2017, in Turtle: the observation, the assessment of the $P=S=16$ representation and the two routing decisions issued in the cycle. The assets, the signal, the representation and the forecast are declared in the same file.}%
+\label{fig:ontMessage}
+\end{figure}
+
+\input{tables/ontExample.tex}
+
+Every rule for a physical anomaly is evaluated and none fires, and the geometry places the context far from any locking candidate. The dominant component of the $2048$-minute context lies on the lowest frequency the context resolves, a period of $2048$ samples, so $\mathrm{cps}=\mathrm{cpp}=16/2048\approx0.008$, and no tolerance tied to the frequency resolution reaches the nearest positive integer. The agent nevertheless runs in \valueof{ConservativeMode}. No posterior evidence certifies that this representation preserves the task-relevant information on this series, so $R$ is false and the assessment is \valueof{PartiallyObservable}. The caution follows from preservation never having been shown, not from aliasing having been found, which is the epistemic reading of \valueof{PartiallyObservable} given above, now on a recorded cycle.
+
+\subsection{A phase-locked synthetic probe}
+
+The second instance is a $32$\,Hz sinusoid sampled at $512$\,Hz under the same geometry, one cycle per patch and one per stride:
+{\footnotesize
+\begin{verbatim}
+pv:ass_sine_32Hz a pv:ObservabilityAssessment ;
+    pv:assessesRepresentation pv:rep_sine_p16s16 ;
+    pv:strideLockingRatio 1.0 ; pv:patchLockingRatio 1.0 ; pv:lockingTolerance 0.0625 ;
+    pv:assessmentMethod "Bayesian Models A and B" ; pv:analysisStatus "not reportable" ;
+    pv:hasObservabilityState pv:PartiallyObservable .
+\end{verbatim}
+}
+Here $\mathrm{cps}=\mathrm{cpp}=1$, so $L_S$, $L_P$ and $Z$ all hold. A SPARQL query over the stored ratios finds the candidate without observing any model:
+{\footnotesize
+\begin{verbatim}
+SELECT ?assessment ?cps ?cpp ?state WHERE {
+  ?assessment pv:strideLockingRatio ?cps ; pv:patchLockingRatio ?cpp ;
+              pv:lockingTolerance ?eps ; pv:hasObservabilityState ?state .
+  FILTER ( (ROUND(?cps) >= 1 && ABS(?cps - ROUND(?cps)) <= ?eps) ||
+           (ROUND(?cpp) >= 1 && ABS(?cpp - ROUND(?cpp)) <= ?eps) ) }
+\end{verbatim}
+}
+It returns the synthetic assessment and not the photovoltaic one: phase-locking is derivable from the knowledge base. The state of the probe nevertheless remains \valueof{PartiallyObservable}, because $Y$ is posterior evidence that the knowledge base can only record, and the claims of $H1$ that would supply it are not reportable in the final run, as \autoref{tab:bayesGates} shows. Only if the posterior probability of information loss reached $\tau$ would the assessment become \valueof{StructurallyAliased}. \autoref{eq:mode-selection} would then return \valueof{SafeMode}, and the cycle would issue a hold, with the battery on $Hold$, the grid on $Balance$ and the array connected.
+
+A second query lists the decisions that rest on an assessment not certified as \valueof{Observable}. On these instances it returns both routes of the photovoltaic cycle, each in \valueof{ConservativeMode}, so the caution of the agent can be traced back to the evidence that caused it. Both examples therefore keep the division of labour stated above: the ontology detects phase-locking and reports structural aliasing, and it never asserts the second from the first.
+}

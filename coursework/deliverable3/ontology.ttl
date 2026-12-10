@@ -1,7 +1,3 @@
-# Restored from chronos/ontology/ontology_v2.ttl (d8f44d7; deleted in 731c0d1).
-# Reference: sections/A_ontology_appendix.tex and tables/ont{Classes,Objects,Data,Routing}.tex.
-# Arithmetic, evidence gates, freshness and routing validation remain external.
-
 @prefix pv: <http://www.semanticweb.org/solar/ontologies/2026/6/solar-aliasing#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
@@ -13,8 +9,8 @@
 <http://www.semanticweb.org/solar/ontologies/2026/6/solar-aliasing>
     a owl:Ontology ;
     owl:versionIRI
-        <http://www.semanticweb.org/solar/ontologies/2026/6/solar-aliasing/versions/2.1> ;
-    owl:versionInfo "2.1" ;
+        <http://www.semanticweb.org/solar/ontologies/2026/6/solar-aliasing/versions/2.2> ;
+    owl:versionInfo "2.2" ;
     rdfs:label "Simplified PV Closed-Loop Control Ontology"@en ;
     rdfs:comment
         "A compact OWL 2 DL ontology for PV observations, environmental context, anomaly and observability assessments, and bounded single-agent power routing. Load, battery and grid values not present in the PV dataset are asserted or simulated. Threshold evaluation, Bayesian evidence, rule priority and setpoint calculation remain responsibilities of the operational layer."@en ;
@@ -103,6 +99,7 @@ pv:basedOn
         owl:unionOf (
             pv:SystemObservation
             pv:ObservabilityAssessment
+            pv:Forecast
             pv:GenerationContext
             pv:AnomalyState
             pv:ObservabilityState
@@ -1119,3 +1116,9 @@ pv:ObservabilityAssessment rdfs:comment "With predeclared epsilon_loss and tau>1
 pv:phaseOffsetSamples rdfs:comment "Convert a generator phase phi in radians to phi*fs/(2*pi*f) samples before storage; phase and temporal offset are not compared directly with stride to infer an anomaly."@en .
 pv:ControlMode rdfs:comment "Operational priority: SafeMode if SensorMalfunction or InverterTrip is present, or the assessment is StructurallyAliased; otherwise ConservativeMode for PartiallyObservable; otherwise NormalMode. Co-issued decisions on one observation must select the same mode. Absence of anomalies is interpreted only within a validated cycle under the scoped closed-world policy."@en .
 pv:PowerRoutingDecision rdfs:comment "Routing follows tables/ontRouting.tex. Daylight surplus: PV to load, battery up to target, then grid. Daylight deficit: PV to load, battery to load down to reserve, then grid. At night, discharge only above reserve; otherwise the grid serves load first and charges only below reserve, stopping at reserve. In NormalMode only, a positive ramp with surplus can charge beyond target up to maximum SoC. Negative-ramp battery export requires served load, a present/fresh/finite/positive export reference, measured export below it, SoC above reserve, and residual discharge capacity; otherwise use ordinary routing. Issue active routes only for positive transfers, clip setpoints to capacity/SoC/power limits, and preserve the cycle power balance. SafeMode uses GridToInternalLoad when observed, battery Hold and grid Balance; passive Balance need not carry a setpoint."@en .
+
+pv:horizonSteps
+    a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain pv:Forecast ;
+    rdfs:range xsd:positiveInteger ;
+    rdfs:label "forecast horizon in samples"@en .
